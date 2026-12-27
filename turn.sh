@@ -74,6 +74,11 @@ while [ $# -gt 0 ]; do
   shift 2
 done
 case $budget$previous in *[!0-9]*) die "--budget and --after take numbers" ;; esac
+# Many Codex models start at low effort, which invites half-done work.
+case "${options[*]-}" in
+  *--effort*) ;;
+  *) options+=(--effort high) ;;
+esac
 
 task="$dir/task-$turn.md" prompt="$dir/prompt-$turn.md" events="$dir/events-$turn.jsonl"
 report="$dir/report-$turn.md" errors="$dir/errors-$turn.log"
@@ -84,10 +89,11 @@ case $mode in
   write)
     sandbox=workspace-write
     cat >"$prompt" <<EOF
-FIRST STEP, before anything else: call create_goal.
+FIRST STEP, before anything else: open a goal with create_goal from the goals namespace. If you do not see that tool, it is deferred: look in ALL_TOOLS, where it is called goals__create_goal.
 - objective: "Every acceptance criterion in this task is met and proven, and every command under CHECKS passes." Add the numbered criteria. At most 4000 characters.
 - token_budget: $budget
-If create_goal is missing or fails, stop and reply only: GOAL NOT STARTED, plus the error.
+If the call fails, or the tool is not in ALL_TOOLS either, stop and reply only: GOAL NOT STARTED, plus the error.
+Close the goal with update_goal when everything is proven, and only then. Write the final report after that.
 
 RULES
 - Finish the whole list, not a sample of it. No TODOs, stubs, fake data, temporary workarounds or "the rest is similar".
@@ -164,13 +170,22 @@ else
 fi
 
 if [ "$mode" = write ] && { [ $code -eq 0 ] || [ -n "$cut" ]; }; then
-  log=$(session_log "$session") goal=""
-  [ -z "$log" ] || goal=$(tail -n "+$((seen + 1))" "$log" | grep '"type":"function_call_output"' |
-    sed -nE 's/.*"output":"\{\\"goal\\":\{.*\\"status\\":\\"([A-Za-z_]+)\\".*/\1/p' | tail -1)
+  # Follow the goal calls in order: opened, refused, closed.
+  log=$(session_log "$session") goal=unknown
+  [ -z "$log" ] || goal=$(tail -n "+$((seen + 1))" "$log" | awk '
+    /"type":"(function|custom_tool)_call"/ {
+      if (/"name":"create_goal"/ || /create_goal[^a-z(]*\(/) state = "open"
+      if (/update_goal[^}]*complete/) state = "complete"
+      if (/update_goal[^}]*blocked/) state = "blocked"
+    }
+    /"type":"(function|custom_tool)_call_output"/ && /cannot create a new goal/ { state = "" }
+    END { print state ? state : "none" }')
+  if grep -q '^GOAL NOT STARTED' "$report"; then goal=none; fi
   case $goal in
     complete) echo "goal:     marked complete by Codex" ;;
     blocked) echo "goal:     BLOCKED, the report says why. Use a fresh session next." ;;
-    '') echo "goal:     NOT STARTED, so nothing kept Codex working. Use a fresh session next." ;;
+    none) echo "goal:     NOT STARTED, so nothing kept Codex working. Use a fresh session next." ;;
+    unknown) echo "goal:     UNKNOWN, Codex's session log was not found. Rely on your own checks." ;;
     *) echo "goal:     NOT FINISHED, budget spent or cut off. Use a fresh session next." ;;
   esac
   turns=$(grep -c '"type":"turn.started"' "$events")

@@ -108,7 +108,7 @@ Look specifically for signs of laziness:
 
 ### 6. Send it back
 
-For each gap, write the file and line, what you expected and what you saw. Paste error output as is. "Take another look" does not work. If the work came back half done, add `--effort high`.
+For each gap, write the file and line, what you expected and what you saw. Paste error output as is. "Take another look" does not work. If the work came back half done, raise it to `--effort xhigh`.
 
 If a turn made things worse, `undo` it first, so that the next attempt does not build on leftovers.
 
@@ -152,7 +152,7 @@ bash ~/.claude/skills/lazy-genius/turn.sh JOB N undo
 
 - **Always run turns in the background with `timeout: 7200000`.** The default limit stops a background command after 10 minutes and leaves the work half done. You are called back when the turn ends. Do not judge the diff before that.
 - Type the command exactly like this, with `~`, no quotes and nothing chained to it. Then it runs without a permission prompt.
-- Options go at the end: `--image PATH` sends a screenshot, always do this for UI problems. `--effort high` for hard work. `--budget 1000000` for a large step; the default is 500000 tokens. `--network` when Codex needs the network or a local server. `--model NAME` only if the user asks for a model. The script accepts nothing else.
+- Options go at the end: `--image PATH` sends a screenshot, always do this for UI problems. Turns run at `--effort high` by default; use `--effort xhigh` for the hardest work. `--budget 1000000` for a large step; the default is 500000 tokens. `--network` when Codex needs the network or a local server. `--model NAME` only if the user asks for a model. The script accepts nothing else.
 - `quit early: 2 time(s)` means Codex stopped before the goal was met and was sent back automatically. Check that turn harder.
 - When the facts say to use a fresh session, leave out `--after`. A session with an unfinished goal cannot open a new one, so Codex would stop whenever it likes. If a fresh session does not start a goal either, tell the user that Codex is too old or has goals turned off.
 - After `CUT OFF` or `FAILED`, unless the reason is login or quota, look at what was changed and give the rest to a fresh session.

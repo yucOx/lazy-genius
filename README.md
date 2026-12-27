@@ -105,6 +105,7 @@ Want it stricter? Edit the "Your limits" section in `SKILL.md`.
 
 - After you run `/lazy-genius`, Claude cannot edit project files in that chat. Start a new chat or use `/clear` to lift the lock.
 - It uses both your Claude and your Codex limits, often a lot. For a one-line change, skip it.
+- Codex runs at `high` reasoning effort, because many of its models start at `low`. Tell Claude if you want less.
 - The lock covers Claude's edit tools. The other rules are instructions, so read the final diff before you ship.
 - Tested on Linux with Claude Code 2.1.358 and Codex CLI 0.180.0. Reports from macOS and Windows (Git Bash) are welcome.
 
