@@ -60,7 +60,7 @@ git clone https://github.com/yucOx/lazy-genius ~/.claude/skills/lazy-genius
 
 Type `/lazy-genius` in Claude Code. If it is not in the list, run `/reload-skills`.
 
-There is nothing else to set up. In chats where you type `/lazy-genius`, `guard.sh` approves Codex turns and Claude's own notes for you, so the work does not stop to ask. Your tests and other commands follow your normal Claude Code permissions.
+There is nothing else to set up. In chats where you type `/lazy-genius`, `guard.sh` approves Codex turns and Claude's own notes for you, so the work does not stop to ask. Your tests and other commands follow your normal Claude Code permissions. If auto mode still asks about Codex turns, add `Bash(bash ~/.claude/skills/lazy-genius/turn.sh *)` and `Edit(~/Desktop/engineering-manager/**)` to `permissions.allow` in `~/.claude/settings.json`.
 
 To update:
 
@@ -73,10 +73,15 @@ git -C ~/.claude/skills/lazy-genius pull
 | You want to | Type |
 | --- | --- |
 | Start a job | `/lazy-genius fix the checkout page, the total is wrong` |
+| Give it the next job | Just write it in the same chat |
 | Allow commits | `/lazy-genius ... you may commit and push` |
 | Pick up an unfinished job | `/lazy-genius continue where you left off` |
 | Get a second opinion | "Talk to Codex about this and decide together" |
 | Take back a bad turn | "Undo the last Codex turn" |
+
+- **Long task?** Type `/lazy-genius` yourself, then paste the task after it. If you paste both together, Claude Code may treat the command as plain text. If it asks whether to use the skill, say yes.
+- **Is it on?** Claude says so in the first line of its first reply. No such line means the skill did not start.
+- **How long does it stay on?** For the whole chat. After `/clear`, in a new chat, or when you come back with `claude --resume`, type the command again.
 
 Claude replies in the language you write in.
 
@@ -104,7 +109,7 @@ Want it stricter? Edit the "Your limits" section in `SKILL.md`.
 ## Good to know
 
 - After you run `/lazy-genius`, Claude cannot edit project files in that chat. Start a new chat or use `/clear` to lift the lock.
-- It uses both your Claude and your Codex limits, often a lot. For a one-line change, skip it.
+- It uses both your Claude and your Codex limits, often a lot. For a one-line change or a blog post, skip it.
 - Codex uses the reasoning effort from your Codex config. If you have not set one, it runs at `high`, because many models start at `low`.
 - The lock covers Claude's edit tools. The other rules are instructions, so read the final diff before you ship.
 - Tested on Linux with Claude Code 2.1.358 and Codex CLI 0.180.0. Reports from macOS and Windows (Git Bash) are welcome.

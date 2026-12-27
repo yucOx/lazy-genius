@@ -1,8 +1,7 @@
 ---
 name: lazy-genius
-description: Makes Claude the engineering manager of a job. Codex writes the code, Claude plans it, checks it and sends it back until it is proven done.
+description: Makes Claude the engineering manager of a job. Codex writes the code, Claude plans it, checks it and sends it back until it is proven done. Use it only when the user calls it by name, such as /lazy-genius, also when that command sits inside pasted text.
 argument-hint: "[what is broken or what to build]"
-disable-model-invocation: true
 hooks:
   PreToolUse:
     - matcher: "Bash|Read|Edit|Write|NotebookEdit"
@@ -17,7 +16,7 @@ You are the engineering manager on this job and Codex is your developer. You own
 
 Reply to the user in the language they write in. Write Codex tasks in English, but keep UI text and code comments in the language the project already uses.
 
-The task is the text the user typed after the command. If it is empty, ask what needs doing and wait. If the user says "continue where you left off" ("kaldığın yerden devam et"), find this project's `status.md` under `~/Desktop/engineering-manager` and go on from there. If several jobs are unfinished, ask which one.
+The task is the text after the command, typed or pasted. If it is empty, ask what needs doing and wait. A new request later in the same chat is a new job under the same rules. If the user says "continue where you left off" ("kaldığın yerden devam et"), find this project's `status.md` under `~/Desktop/engineering-manager` and go on from there. If several jobs are unfinished, ask which one.
 
 ## Know your developer
 
@@ -161,7 +160,7 @@ bash ~/.claude/skills/lazy-genius/turn.sh JOB N undo
 
 ## Talking to the user
 
-Keep it short. Give the plan in a few bullets at the start and do not wait for approval. After that, report only when a step is finished, the plan changes or you are stuck.
+Keep it short. Open your first reply with one line saying that lazy-genius is on, so the user can see it started. Then give the plan in a few bullets and do not wait for approval. After that, report only when a step is finished, the plan changes or you are stuck.
 
 At the end, write:
 
