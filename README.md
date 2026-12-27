@@ -70,17 +70,29 @@ git -C ~/.claude/skills/lazy-genius pull
 
 ## Usage
 
+1. Open Claude Code in your project folder.
+2. Type `/lazy-genius`, a space and your task. If the task is long, type the command yourself and paste only the task after it. If you paste both together, Claude Code may treat the command as plain text.
+3. Claude's first reply says that lazy-genius is on. If it does not, the skill did not start. If you are asked whether to use the skill, say yes.
+4. Claude makes a plan, gives the work to Codex, checks every turn and sends it back if something is missing. You can leave it alone, but keep the chat open. Closing the terminal stops Codex.
+5. At the end you get a list of what was done, the proof for each item and what is still open. Nothing is committed unless you allowed it.
+6. Happy with it? Say "commit and push". For the next job, just write it in the same chat.
+
+The clearer the task, the better the result. This one is from a real job, shortened:
+
+> /lazy-genius Take these 10 posts off the blog: (the full list). Do not delete the files, move them to archive/blog. They must be gone from the blog list, the RSS feed, the sitemap and every link. There are 17 posts now and 7 should be left. Count them again after the build. Do not commit, I want to see the result first.
+
+It has the full list, a number to check and what not to do.
+
+Other things you can say:
+
 | You want to | Type |
 | --- | --- |
-| Start a job | `/lazy-genius fix the checkout page, the total is wrong` |
-| Give it the next job | Just write it in the same chat |
-| Allow commits | `/lazy-genius ... you may commit and push` |
+| Let it commit without asking you | `/lazy-genius ... you may commit and push` |
 | Pick up an unfinished job | `/lazy-genius continue where you left off` |
 | Get a second opinion | "Talk to Codex about this and decide together" |
 | Take back a bad turn | "Undo the last Codex turn" |
 
-- **Long task?** Type `/lazy-genius` yourself, then paste the task after it. If you paste both together, Claude Code may treat the command as plain text. If it asks whether to use the skill, say yes.
-- **Is it on?** Claude says so in the first line of its first reply. No such line means the skill did not start.
+- **Where is it now?** Open `status.md` in the job's folder under `~/Desktop/engineering-manager/`. Every item is there with its state and proof.
 - **How long does it stay on?** For the whole chat. After `/clear`, in a new chat, or when you come back with `claude --resume`, type the command again.
 
 Claude replies in the language you write in.
