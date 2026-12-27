@@ -74,10 +74,11 @@ while [ $# -gt 0 ]; do
   shift 2
 done
 case $budget$previous in *[!0-9]*) die "--budget and --after take numbers" ;; esac
-# Many Codex models start at low effort, which invites half-done work.
+# Keep the effort from the user's Codex config. Without one, many models start at low.
 case "${options[*]-}" in
   *--effort*) ;;
-  *) options+=(--effort high) ;;
+  *) sed '/^[[:space:]]*\[/q' "${CODEX_HOME:-$HOME/.codex}/config.toml" 2>/dev/null |
+    grep -q '^[[:space:]]*model_reasoning_effort' || options+=(--effort high) ;;
 esac
 
 task="$dir/task-$turn.md" prompt="$dir/prompt-$turn.md" events="$dir/events-$turn.jsonl"
@@ -158,15 +159,16 @@ trap '' TERM INT HUP # finish the summary even if the signal comes twice
 session=$(grep -o '"thread_id":"[^"]*"' "$events" | head -1 | cut -d'"' -f4)
 echo "$session" >"$dir/session-$turn.txt"
 
+took="$((SECONDS / 60))m $((SECONDS % 60))s"
 echo "TURN $turn FACTS (from the logs, not from Codex's report)"
 if [ -n "$cut" ]; then
-  echo "result:   CUT OFF after $((SECONDS / 60)) min, the work may be half done"
+  echo "result:   CUT OFF after $took, the work may be half done"
 elif [ $code -ne 0 ]; then
   echo "result:   FAILED, exit code $code"
   sed -nE 's/.*"type":"turn\.failed".*"message":"(([^"\\]|\\.)*)".*/reason:   \1/p' "$events" | tail -1
   grep -v '^WARNING' "$errors" | grep -i 'error' | tail -2
 else
-  echo "result:   ended normally after $((SECONDS / 60)) min"
+  echo "result:   ended normally after $took"
 fi
 
 if [ "$mode" = write ] && { [ $code -eq 0 ] || [ -n "$cut" ]; }; then
@@ -194,7 +196,8 @@ fi
 
 echo "commands Codex ran, with exit codes:"
 sed -nE 's/.*"type":"item\.completed".*"type":"command_execution","command":"(([^"\\]|\\.)*)".*"exit_code":(-?[0-9]+|null).*/  [\3] \1/p' "$events" |
-  sed -E 's|^(  \[[^]]*\] )[^ ]*sh -lc |\1|' | cut -c1-200 | tail -40
+  awk '{ gsub(/\\\\/, "\001"); gsub(/\\[nt]/, " "); gsub(/\\"/, "\""); gsub(/\001/, "\\"); print }' |
+  sed -E 's|^(  \[[^]]*\] )[^ ]*sh -lc |\1|' | cut -c1-300 | tail -40
 
 if [ "$mode" = write ]; then
   after=$(snapshot) || exit 2
