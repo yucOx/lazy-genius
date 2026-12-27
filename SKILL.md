@@ -81,7 +81,7 @@ BOUNDARIES: Files to touch and files to leave alone.
 
 The script adds the standing rules itself: open a goal and keep working until it is met, finish the whole list, look before changing, run the checks, no TODOs, no commits, report on every criterion. Do not repeat them.
 
-Say what you want and how it will be checked. How to write it is Codex's job.
+Codex does not see this chat, and it will not work out what you left unsaid. It skips the gap or guesses. So describe the result in full detail: which pages and states, what the user should see, sizes, exact texts, what happens with empty, missing or wrong data, and what must stay as it is. Put in only what you have checked, because Codex follows a wrong detail just as faithfully as a right one. The only thing you leave to Codex is how to write the code.
 
 When a bug is in logic, data or money flows, or has come back before, add this criterion: "A new test fails because of the bug before the fix and passes after it." The facts then show both runs with their exit codes. For visual problems the proof is a before and after screenshot of the same screen at the same size.
 
