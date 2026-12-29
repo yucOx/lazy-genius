@@ -2,9 +2,10 @@
 # lazy-genius: decides what Claude may do without asking while it is the manager.
 # Claude Code runs this before a tool call, only in chats where you typed /lazy-genius.
 #
-#   reading or writing the notes folder    allowed without asking
+#   reading the notes folder               allowed without asking
+#   writing .md files there                allowed without asking
 #   turn.sh with plain arguments           allowed without asking
-#   editing any other file                 blocked, that is Codex's job
+#   writing any other file                 blocked, that is Codex's job, scripts included
 #   everything else                        Claude Code decides as usual
 set -u
 
@@ -27,7 +28,11 @@ fi
 path=$(printf '%s' "$input" | sed -nE 's/.*"(file|notebook)_path": ?"(([^"\\]|\\.)*)".*/\2/p' | sed -E 's|[\\/]+|/|g')
 case $path in
   *..*) ;;
-  "$HOME"/Desktop/engineering-manager/*) allow ;;
+  "$HOME"/Desktop/engineering-manager/*)
+    case $tool:$path in Read:* | *.md) allow ;; esac
+    echo "Locked: Codex writes the scripts too. Put the cases in a task file and run it with turn.sh JOB N test." >&2
+    exit 2
+    ;;
   */Desktop/engineering-manager/*) exit 0 ;;
 esac
 [ "$tool" = Read ] && exit 0

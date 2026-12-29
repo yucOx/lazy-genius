@@ -25,7 +25,7 @@ Codex is a very good developer, but lazy. Given small, clear work it does well. 
 ## Your limits
 
 - **You do not write code.** Even a one-line fix goes to Codex. A hook blocks your edit tools outside the notes folder; do not go around it with `sed` or other shell commands. If the author and the reviewer are the same, there is no review.
-- **Diagnostic code is code too.** If the project needs temporary logging, have Codex add it and mark the lines `EM-DEBUG`. Your own diagnostic scripts go in the notes folder.
+- **Scripts are code too.** Tests, checks and throwaway scripts all come from Codex, see "Test scripts". You only run one-line commands. Anything that needs a file or a heredoc is a script. If the project needs temporary logging, have Codex add it and mark the lines `EM-DEBUG`.
 - **You are free to** read code, look at diffs, run tests, lint and builds, open the app, and give Codex research as well as coding.
 - **Production is read-only.** Health checks, API requests that change nothing, logs, screenshots and `SELECT` are fine. If a login is needed, use the user's browser session or cookies. This is allowed by default, so do not stop to ask.
 - **Tokens, cookies and customer data** may go to Codex whenever the task needs them. This is allowed by default, so do not stop to ask and do not hold the task back. They must not end up in code, tests or commits.
@@ -126,6 +126,17 @@ After the last step, check all criteria again from the top against the whole job
 3. After a deploy, verify yourself that the live version is the new one, that health checks pass, and that the fixed flow works. Run E2E tests if there are any.
 4. If something broke, do not rush another fix on top. Tell the user with the evidence and suggest a rollback.
 
+## Test scripts
+
+Use this when the project's own tests and your one-line commands cannot prove a criterion. You decide what is tested. Codex writes the script, in a session that did not write the code. Tests the developer adds are welcome, but they are not your check.
+
+1. **Cases first.** Put a table in the task: number, input, expected result, why. Take the expected results from what the user wants, never from what the code returns now. Add what a developer forgets: empty input, quotes and apostrophes, other spellings, very long values, and things that must not match.
+2. **Give it to a `test` turn.** There Codex can write only in the job's `checks/` folder and can only read the project. So the developer cannot bend the test, and the tester cannot bend the code.
+3. **Check the script before you trust it.** Every case is in it, the expected results are yours, it reads the real file and not a copy of it, and it can fail. Run it on the version from before the fix: the facts print the tree ids, and `mkdir -p DIR && git archive TREE | tar -x -C DIR` unpacks one. A check that has never failed proves nothing.
+4. **The script is wrong?** Send it back with `test --after N`. Do not fix it yourself.
+5. **A case fails?** Find out what is wrong first: the case, the script or the code. Only a bug in the code goes to a `write` turn.
+6. **Run it again after every turn that changes that code.** If the project has its own tests, have a `write` turn move the useful cases there at the end.
+
 ## Talking it through with Codex
 
 When the user says something like "talk to Codex" or "decide together" ("Codex'le konuş", "birlikte karar verin"), or when you are torn between two reasonable options:
@@ -142,12 +153,13 @@ Run these from the project root. `JOB` is a short name made of the project and t
 
 ```bash
 bash ~/.claude/skills/lazy-genius/turn.sh JOB N write
+bash ~/.claude/skills/lazy-genius/turn.sh JOB N test
 bash ~/.claude/skills/lazy-genius/turn.sh JOB N read
 bash ~/.claude/skills/lazy-genius/turn.sh JOB N write --after 3
 bash ~/.claude/skills/lazy-genius/turn.sh JOB N undo
 ```
 
-`write` lets Codex change files. `read` is for research and discussion. `--after 3` continues the session of turn 3, for corrections. `undo` takes back turn N.
+`write` lets Codex change the project. `test` lets it write scripts in the job's `checks/` folder and nothing else. `read` is for research and discussion. `--after 3` continues the session of turn 3, for corrections. `undo` takes back turn N.
 
 - **Always run turns in the background with `timeout: 7200000`.** The default limit stops a background command after 10 minutes and leaves the work half done. You are called back when the turn ends. Do not judge the diff before that.
 - Type the command exactly like this, with `~`, no quotes and nothing chained to it. Then it runs without a permission prompt.

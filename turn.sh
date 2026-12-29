@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # lazy-genius: runs one Codex turn, then prints what really happened.
 #
-#   turn.sh JOB TURN write [options]
-#   turn.sh JOB TURN read  [options]
-#   turn.sh JOB TURN undo
+#   turn.sh JOB TURN write [options]   Codex changes the project
+#   turn.sh JOB TURN test  [options]   Codex writes scripts in JOB/checks, the project is read-only
+#   turn.sh JOB TURN read  [options]   Codex changes nothing
+#   turn.sh JOB TURN undo              takes back a write turn
 #
 # Options: --after TURN, --budget TOKENS, --effort LEVEL, --image PATH, --model NAME, --network
 # Run it from the project root. Write the task to JOB/task-TURN.md first.
@@ -11,7 +12,7 @@ set -u
 
 die() { echo "turn.sh: $*" >&2; exit 2; }
 
-[ $# -ge 3 ] || die "usage: turn.sh JOB TURN write|read|undo [options]"
+[ $# -ge 3 ] || die "usage: turn.sh JOB TURN write|test|read|undo [options]"
 job=$1 turn=$2 mode=$3
 shift 3
 case $job in '' | .* | *[!A-Za-z0-9._-]*) die "job name may only use letters, digits, dot, dash and underscore" ;; esac
@@ -86,16 +87,23 @@ report="$dir/report-$turn.md" errors="$dir/errors-$turn.log"
 [ -s "$task" ] || die "write the task to $task first"
 [ ! -e "$events" ] || die "turn $turn already ran, use the next number"
 
-case $mode in
-  write)
-    sandbox=workspace-write
-    cat >"$prompt" <<EOF
+# Codex only keeps working while a goal is open, so every turn that writes starts with one.
+open_goal() {
+  cat <<EOF
 FIRST STEP, before anything else: open a goal with create_goal from the goals namespace. If you do not see that tool, it is deferred: look in ALL_TOOLS, where it is called goals__create_goal.
-- objective: "Every acceptance criterion in this task is met and proven, and every command under CHECKS passes." Add the numbered criteria. At most 4000 characters.
+- objective: "$1" Add the numbered criteria. At most 4000 characters.
 - token_budget: $budget
 If the call fails, or the tool is not in ALL_TOOLS either, stop and reply only: GOAL NOT STARTED, plus the error.
 Close the goal with update_goal when everything is proven, and only then. Write the final report after that.
 
+EOF
+}
+
+case $mode in
+  write)
+    sandbox=workspace-write
+    open_goal "Every acceptance criterion in this task is met and proven, and every command under CHECKS passes." >"$prompt"
+    cat >>"$prompt" <<EOF
 RULES
 - Finish the whole list, not a sample of it. No TODOs, stubs, fake data, temporary workarounds or "the rest is similar".
 - Look before you change. If an item is already in place, leave it and report ALREADY EXISTED with file and line.
@@ -113,6 +121,32 @@ THE TASK
 
 EOF
     ;;
+  test)
+    # Codex works inside JOB/checks, so its sandbox keeps the project read-only.
+    sandbox=workspace-write checks="$dir/checks"
+    mkdir -p "$checks" || die "cannot create $checks"
+    options+=(-C "$checks" --skip-git-repo-check)
+    open_goal "Every case in this task is in the script with its expected result unchanged, and the script was run against the project." >"$prompt"
+    cat >>"$prompt" <<EOF
+You are writing a check for code that someone else wrote. The project is in $(git rev-parse --show-toplevel). You can read it and run it, but not change it. Write only in the current folder.
+
+RULES
+- Put in every case from the task, with its number and its expected result exactly as given. Never take the expected result from what the code returns now. If a case looks wrong to you, keep it and say so in the report.
+- Check the real file or function in the project. Do not paste a copy of it into the script.
+- The script takes the project folder as its first argument, so that it can also run on an older copy.
+- Print one line per case with its number and PASS or FAIL. For a FAIL add the input, the expected and the real result. Then print the total. The exit code is 1 if any case fails.
+- A FAIL is a finding, not something to hide. Never skip, loosen or change a case to get a PASS.
+- If something cannot run here because the sandbox blocks it, report it as NOT RUN and go on. The reviewer will run it.
+- Never write tokens, cookies or customer data into the script.
+
+FINAL REPORT
+The command that runs the script, the number of cases, and every FAIL with your best guess at the cause.
+Then list everything you did not do, did not run or are not sure about.
+
+THE TASK
+
+EOF
+    ;;
   read)
     sandbox=read-only
     cat >"$prompt" <<EOF
@@ -120,15 +154,22 @@ This is a read-only turn. Do not change files. Give file and line for every find
 
 EOF
     ;;
-  *) die "mode must be write, read or undo" ;;
+  *) die "mode must be write, test, read or undo" ;;
 esac
 cat "$task" >>"$prompt"
 
 resume=()
 if [ -n "$previous" ]; then
   [ -s "$dir/session-$previous.txt" ] || die "turn $previous has no session to continue"
+  # The session that wrote the code must not write its tests. Both would share the same mistake.
+  case $(cat "$dir/mode-$previous.txt" 2>/dev/null):$mode in
+    test:test | *:read) ;;
+    test:* | *:test) die "code and tests never share a session, run turn $turn without --after $previous" ;;
+  esac
   resume=(resume "$(cat "$dir/session-$previous.txt")")
 fi
+
+echo "$mode" >"$dir/mode-$turn.txt"
 
 if [ "$mode" = write ]; then
   before=$(snapshot) || exit 2
@@ -171,7 +212,7 @@ else
   echo "result:   ended normally after $took"
 fi
 
-if [ "$mode" = write ] && { [ $code -eq 0 ] || [ -n "$cut" ]; }; then
+if [ "$mode" != read ] && { [ $code -eq 0 ] || [ -n "$cut" ]; }; then
   # Follow the goal calls in order: opened, refused, closed.
   log=$(session_log "$session") goal=unknown
   [ -z "$log" ] || goal=$(tail -n "+$((seen + 1))" "$log" | awk '
@@ -198,6 +239,12 @@ echo "commands Codex ran, with exit codes:"
 sed -nE 's/.*"type":"item\.completed".*"type":"command_execution","command":"(([^"\\]|\\.)*)".*"exit_code":(-?[0-9]+|null).*/  [\3] \1/p' "$events" |
   awk '{ gsub(/\\\\/, "\001"); gsub(/\\[nt]/, " "); gsub(/\\"/, "\""); gsub(/\001/, "\\"); print }' |
   sed -E 's|^(  \[[^]]*\] )[^ ]*sh -lc |\1|' | cut -c1-300 | tail -40
+
+if [ "$mode" = test ]; then
+  echo "scripts written or changed in this turn:"
+  changed=$(find "$checks" -type f -newer "$prompt" ! -path '*/__pycache__/*' ! -path '*/node_modules/*' | sort | head -40 | sed 's/^/  /')
+  echo "${changed:-  NONE}"
+fi
 
 if [ "$mode" = write ]; then
   after=$(snapshot) || exit 2

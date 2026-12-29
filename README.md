@@ -20,6 +20,7 @@ lazy-genius treats "done" as a claim. Proof is a diff Claude has read, a test Cl
 - **Its report is read last.** Claude first gets the facts from the logs: which commands really ran, how they ended, which files changed and how often Codex tried to quit.
 - **Everything is counted.** "All pages" becomes a full list before the work starts, and the same search runs again afterwards.
 - **Bad turns can be taken back.** One command returns the files to how they were before that turn, your uncommitted work included.
+- **Nobody tests their own work.** Claude picks the cases and the expected results. A separate Codex session writes the test script. It cannot change your project, and the session that writes the code cannot change the script.
 - **The manager cannot cheat either.** A hook blocks Claude from editing project files, so every fix goes through Codex and gets reviewed.
 
 An example of what Claude sees after a turn:
@@ -99,7 +100,7 @@ Claude replies in the language you write in.
 
 ## Ground rules
 
-- Claude does not edit project files, not even one line.
+- Claude does not edit project files, not even one line. Test scripts come from Codex too.
 - Codex never commits, pushes or deploys. Claude does so only with your permission.
 - Migrations, deleting data, force pushes and new paid services always need your OK.
 - Your uncommitted work is left alone.
@@ -114,7 +115,7 @@ Read this before you install:
 - Tokens, cookies and customer data are passed to Codex without asking when a task needs them. They must not be written into code, tests or commits.
 - Tasks, reports and logs are saved in `~/Desktop/engineering-manager/`, one folder per job. They can contain that data too.
 - The script reads Codex's own session log to see how a goal ended, and keeps snapshots of your project in your local `.git` folder. Nothing is committed.
-- In those chats, `guard.sh` approves two things without asking: running `turn.sh`, and reading or writing the notes folder. It blocks Claude from editing any other file.
+- In those chats, `guard.sh` approves two things without asking: running `turn.sh`, and keeping notes, which means reading the notes folder and writing `.md` files in it. It blocks Claude from writing any other file.
 
 Want it stricter? Edit the "Your limits" section in `SKILL.md`.
 
